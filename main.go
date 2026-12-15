@@ -9,7 +9,7 @@ import (
 
 type Node struct {
 	name        string
-	stateM      map[string]int
+	stateM      []string
 	commitIndex int
 	lastApplied int
 	logs        []string
@@ -124,8 +124,15 @@ func process(n Node) {
 					// only when leader gets a majorityy, then you update the state machine?
 					// TODO: need to write out this logic. skipping for now
 
-					// updateing the commitIdx
+					// updateing the leaders commitIdx
+					// not using majority at this moment
 					n.commitIndex = appRes.matchIdx
+
+					//leader appends logs to its state machine
+					n.stateM = append(n.stateM, n.logs[n.lastApplied:n.commitIndex]...)
+
+					// update lastApplied since its now caught up
+					n.lastApplied = n.commitIndex
 				}
 
 			}
@@ -144,7 +151,7 @@ func process(n Node) {
 func main() {
 	nodeA := Node{
 		name:        "A",
-		stateM:      make(map[string]int, 0),
+		stateM:      make([]string, 0),
 		commitIndex: 0,
 		lastApplied: 0,
 		logs:        make([]string, 0),
@@ -158,7 +165,7 @@ func main() {
 
 	nodeB := Node{
 		name:        "B",
-		stateM:      make(map[string]int, 0),
+		stateM:      make([]string, 0),
 		commitIndex: 0,
 		lastApplied: 0,
 		logs:        make([]string, 0),
