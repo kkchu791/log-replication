@@ -106,7 +106,35 @@ func process(n Node) {
 				fmt.Println("need to write logic for if if the leader overshot the estimate")
 			}
 		case appRes := <-n.AppendResCh:
-			fmt.Println(n.name, " got this append Res: ", appRes)
+			fmt.Println(n.name, " got this append res in leader: ", appRes)
+
+			if appRes.success {
+				// update leader's followers matchIdx if its lower than the append Respond match Index
+				if n.matchIdx[appRes.nodeName] < appRes.matchIdx {
+					//leaders matchIdx becomes what it got from append response
+					n.matchIdx[appRes.nodeName] = appRes.matchIdx
+					// leaders nextIdx becomes one up from the append response matchIdx
+					n.nextIdx[appRes.nodeName] = appRes.matchIdx + 1
+
+					// check leaders matchIdx and nextIdx state updated correctly
+					fmt.Println(n.matchIdx[appRes.nodeName]) // should be 1
+					fmt.Println(n.nextIdx[appRes.nodeName])  // should be 2
+
+					// leader needs to know if its gotten a majority
+					// only when leader gets a majorityy, then you update the state machine?
+					// TODO: need to write out this logic. skipping for now
+
+					// updateing the commitIdx
+					n.commitIndex = appRes.matchIdx
+				}
+
+			}
+
+		}
+
+	}
+
+}
 		}
 
 	}
