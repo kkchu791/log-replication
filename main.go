@@ -43,16 +43,19 @@ func process(n Node) {
 		log.Fatal(err)
 	}
 	defer f.Close()
+
 	for {
 		select {
 		case msg := <-n.MsgCh:
 			//write to logfile
 			f.WriteString(msg.command)
 
-			// write to logs to in-memory copy
+			// write to logs state in-memory copy
 			n.logs = append(n.logs, msg.command)
 
-			// it needs to broadcast appends to the follower
+			fmt.Println(n.logs)
+
+			// broadcast appends to the follower
 			for _, peer := range n.peers {
 
 				nextIdx := n.nextIdx[peer.name]
@@ -66,9 +69,11 @@ func process(n Node) {
 					nodeName:     n.name,
 					leaderCommit: n.commitIndex,
 				}
+
 				peer.AppendReqCh <- app
 			}
 		case app := <-n.AppendReqCh:
+			fmt.Println(app, "listening nodes got this")
 			var success bool
 			if app.prevLogIdx <= len(n.logs) {
 				success = true
@@ -79,11 +84,11 @@ func process(n Node) {
 					// log it to their file
 					f.WriteString(entry)
 
-					// update the follower state
+					// update the follower's in-memory log state
 					n.logs = append(n.logs, entry)
 				}
 
-				// sends back a append res
+				// sends back a append res to the leader
 				leader := n.peers[app.nodeName]
 
 				matchIdx := app.prevLogIdx + len(app.entries)
