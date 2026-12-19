@@ -90,7 +90,7 @@ func process(n Node) {
 					n.logs = append(n.logs, entry)
 				}
 
-				// sends back a append res to the leader
+				// sends back an append res to the leader
 				leader := n.peers[app.nodeName]
 
 				matchIdx := app.prevLogIdx + len(app.entries)
@@ -103,12 +103,11 @@ func process(n Node) {
 				fmt.Println("appRes: ", appRes)
 				leader.AppendResCh <- appRes
 			} else {
-
 				success = false
-				fmt.Println("need to write logic for if if the leader overshot the estimate")
+				fmt.Println("need to write logic for if the leader overshot the estimate")
 			}
 		case appRes := <-n.AppendResCh:
-			fmt.Println(n.name, " got this append res in leader: ", appRes)
+			fmt.Printf("leader %s recieved appendRes %s \n", n.name, appRes)
 
 			if appRes.success {
 				// update leader's followers matchIdx if its lower than the append Respond match Index
@@ -119,8 +118,8 @@ func process(n Node) {
 					n.nextIdx[appRes.nodeName] = appRes.matchIdx + 1
 
 					// check leaders matchIdx and nextIdx state updated correctly
-					fmt.Println(n.matchIdx[appRes.nodeName]) // should be 1
-					fmt.Println(n.nextIdx[appRes.nodeName])  // should be 2
+					fmt.Printf("leader's matchIdx is now: %d \n", n.matchIdx[appRes.nodeName])
+					fmt.Printf("leader's nextIdx is now: %d \n", n.nextIdx[appRes.nodeName])
 
 					// leader needs to know if its gotten a majority
 					// only when leader gets a majorityy, then you update the state machine?
@@ -136,7 +135,6 @@ func process(n Node) {
 					// update lastApplied since its now caught up
 					n.lastApplied = n.commitIndex
 				}
-
 			}
 		}
 	}
