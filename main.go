@@ -50,18 +50,20 @@ func process(n Node) {
 			//write to logfile
 			f.WriteString(msg.command)
 
+			fmt.Printf("Node %s wrote to log file: %s \n", n.name, msg.command)
+
 			// write to logs state in-memory copy
 			n.logs = append(n.logs, msg.command)
 
-			fmt.Println(n.logs)
+			fmt.Printf("Node %s wrote to in-memory log state: %s \n", n.name, msg.command)
 
-			// broadcast appends to the follower
+			// leader broadcast append entries to the followers
+			fmt.Printf("Node %s broadcasts append entries to its peers \n", n.name)
 			for _, peer := range n.peers {
 
 				nextIdx := n.nextIdx[peer.name]
 				prevLogIdx := nextIdx - 1
-
-				entries := n.logs[nextIdx-1:]
+				entries := n.logs[nextIdx-1:] // uses optimistic (nextIdx - 1) to send entries
 
 				app := AppendReq{
 					prevLogIdx:   prevLogIdx,
@@ -73,7 +75,7 @@ func process(n Node) {
 				peer.AppendReqCh <- app
 			}
 		case app := <-n.AppendReqCh:
-			fmt.Println(app, "listening nodes got this")
+			fmt.Printf("Node %s recieved append entry from Node %s. \n Append entry shows: %s \n", n.name, app.nodeName, app)
 			var success bool
 			if app.prevLogIdx <= len(n.logs) {
 				success = true
@@ -136,16 +138,8 @@ func process(n Node) {
 				}
 
 			}
-
 		}
-
 	}
-
-}
-		}
-
-	}
-
 }
 
 func main() {
@@ -189,7 +183,59 @@ func main() {
 	go process(nodeB)
 
 	// send a message to leader
-	nodeA.MsgCh <- Msg{command: "SET x=1"}
+	nodeA.MsgCh <- Msg{command: "Beep"}
 
-	time.Sleep(5000 * time.Millisecond)
+	// send another message to leader
+	time.Sleep(2000 * time.Millisecond)
+	nodeA.MsgCh <- Msg{command: "Whoosh"}
+
+	// majority(nodeA)
+	time.Sleep(10000 * time.Millisecond)
 }
+
+// // helper tells us how many of that index is in our matchIdx map
+// func helper(cindex int, matchIdxMap map[string]int) int { // pass in 2
+// 	count := 1
+// 	for _, v := range matchIdxMap {
+// 		if v == cindex {
+// 			count++
+// 		}
+// 	}
+
+// 	return count
+// }
+
+// func majority(n Node) int {
+// 	matchIdxMap := make(map[string]int, 0)
+// 	matchIdxMap["B"] = 1
+
+// 	fmt.Println(matchIdxMap)
+
+// 	// we count down from the len of logs (biggest possible index) to the commit index
+
+// 	prevNodes := 0
+// 	var curr int
+// 	fmt.Println(n.logs, "n.logs")
+// 	for idx := 1; idx > n.commitIndex; idx-- {
+
+// 		fmt.Println(idx, "idx")
+// 		count := helper(idx, matchIdxMap)
+// 		if count > 0 {
+// 			curr = count + 1 + prevNodes
+
+// 			// if curr is majory return curr
+
+// 			fmt.Println(curr, (len(n.peers)+1)/2)
+// 			if curr > (len(n.peers)+1)/2 {
+// 				return curr
+// 			}
+
+// 			prevNodes++
+// 		}
+
+// 	}
+
+// 	fmt.Println(curr)
+// 	return 0
+
+// }
